@@ -102,7 +102,12 @@ is 2160. Confirm an actual 8.333 ms period in the runtime log.
 
 I added direct USB support for the Sega Saturn Arcade Racer through the
 Raphnet Saturn Adapter 2.0 (`289b:0005`, `Saturn_Adapter_2.0`). Connect it to
-the Frame before or during play. Centre the wheel and release its buttons
+the Frame before or during play. In the Steam shortcut's **Properties →
+Controller**, choose **Disable Steam Input** for Virtua Racing VR. The game
+opens the adapter directly with that setting. I checked this on a Steam
+launch after the default setting routed the adapter through a virtual pad.
+
+Centre the wheel and release its buttons
 after connecting or returning from the Steam overlay. It takes over steering
 and pedals until unplugged; the Frame controllers still provide their other
 buttons and View/recenter. The flat build uses the same wheel input path.
