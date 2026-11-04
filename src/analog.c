@@ -71,7 +71,7 @@
 /* ---- the record ---- */
 
 /* The analog controls of each tick of the game's record (as long as it: $C9A0-$EF00);
-   0 = the pad's buttons worked that control */
+   0 = the pad's buttons worked that control; -128 steering = wheel at centre */
 #define RECORD_TICKS         (0xEF00 - RECORD_START)
 typedef struct {
 	signed char steering;
@@ -202,7 +202,7 @@ static unsigned int analog_steering(M68K_CONTEXT *cpu, unsigned int pc)
 	   stick comes back into its dead zone */
 	int direction = read_direction(cpu);
 	cpu->write_word(LAST_DIRECTION, direction);
-	return finish_target(cpu, stick);
+	return finish_target(cpu, stick == ANALOG_STEERING_CENTER ? 0 : stick);
 }
 
 /* -x: the pad's target in C, on every tick */

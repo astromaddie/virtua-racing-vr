@@ -87,5 +87,6 @@ void wheel_merge(const wheel_input_t *wheel, uint16_t *buttons,
                                 (1 << GBTN_LEFT) | (1 << GBTN_RIGHT);
     *buttons = (*buttons & ~directions) | wheel->buttons;
     *steering = analog_stick_target(wheel->axis, 0);
+    if (!*steering) *steering = ANALOG_STEERING_CENTER;
     *throttle = *brake = 0; /* Wheel A/B use the game's original digital pedals. */
 }

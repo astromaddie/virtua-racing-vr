@@ -5,6 +5,7 @@
 #define VRDE_ANALOG_H
 
 #define ANALOG_STEERING_MAX 127   /* the game's steering target: -127 (right) to 127 (left) */
+#define ANALOG_STEERING_CENTER (-128) /* wheel-owned zero; 0 still means digital pad fallback */
 #define ANALOG_PEDAL_MAX    255   /* a trigger, fully pressed */
 
 /* The patches. Until a control leaves its dead zone, the game runs as it is. */
@@ -12,7 +13,8 @@ void analog_install(void);
 
 /* The controls for the frames from now on, 0 for any in its dead zone (the pad's buttons
    work it): the steering target, and how far the throttle and the brake are pressed
-   (1 to ANALOG_PEDAL_MAX) */
+   (1 to ANALOG_PEDAL_MAX). ANALOG_STEERING_CENTER explicitly centres a wheel,
+   using the spare signed-byte value in the existing replay record. */
 void analog_set_input(int steering, int throttle, int brake);
 
 /* A controller's stick axis (-32768 to 32767, negative = left) as the steering target, 0

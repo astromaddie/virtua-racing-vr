@@ -1,5 +1,6 @@
 /* Exercise the production sampler with SDL's real virtual-joystick driver. */
 #include "wheel.h"
+#include "analog.h"
 #include "platform/common/input_pico.h"
 #include <assert.h>
 #include <stdio.h>
@@ -8,6 +9,19 @@
 #include "m68kpatch.h"
 unsigned int (*vrde_m68k_patch_hook)(M68K_CONTEXT *, unsigned int);
 unsigned int vrde_m68k_patch_low, vrde_m68k_patch_span;
+
+static unsigned char ram[65536];
+static unsigned int read_byte(unsigned int address) { return ram[address & 65535]; }
+static unsigned int read_word(unsigned int address)
+{
+    return (read_byte(address) << 8) | read_byte(address + 1);
+}
+static void write_byte(unsigned int address, unsigned char value) { ram[address & 65535] = value; }
+static void write_word(unsigned int address, unsigned short value)
+{
+    write_byte(address, value >> 8);
+    write_byte(address + 1, value);
+}
 
 static wheel_input_t sample(wheel_device_t *device, int axis)
 {
@@ -74,7 +88,32 @@ int main(void)
     buttons = (1 << GBTN_LEFT) | (1 << GBTN_UP) | (1 << GBTN_START);
     steering = 100; throttle = 255; brake = 200;
     wheel_merge(&input, &buttons, &steering, &throttle, &brake);
-    assert(buttons == (1 << GBTN_START) && !steering && !throttle && !brake);
+    assert(buttons == (1 << GBTN_START) && steering == ANALOG_STEERING_CENTER && !throttle && !brake);
+
+    /* Exercise the real FAME steering hook: a centred wheel must command zero,
+       rather than handing the last analog target back to the digital pad. */
+    M68K_CONTEXT cpu = {0};
+    cpu.read_byte = read_byte; cpu.read_word = read_word;
+    cpu.write_byte = write_byte; cpu.write_word = write_word;
+    analog_install();
+    analog_clear_record();
+    write_word(0xFFC000, 37);
+    analog_set_input(steering, throttle, brake);
+    assert(vrde_m68k_patch_hook(&cpu, 0x8894FA) == 0x8895BC);
+    assert(read_word(0xFFC000) == 0);
+    /* The same explicit centre survives recording/playback without changing
+       the existing three-byte record or the pad's zero/fallback meaning. */
+    write_word(0xFFC8C0, 0xC9A0);
+    vrde_m68k_patch_hook(&cpu, 0x884D3A);
+    analog_set_input(-100, 255, 0);
+    vrde_m68k_patch_hook(&cpu, 0x88568A);
+    write_word(0xFFC000, 37);
+    assert(vrde_m68k_patch_hook(&cpu, 0x8894FA) == 0x8895BC);
+    assert(read_word(0xFFC000) == 0);
+    analog_clear_record();
+    analog_set_input(0, 0, 0);
+    assert(vrde_m68k_patch_hook(&cpu, 0x8894FA) == 0x8894FA);
+    m68k_patch_clear();
 
     /* Focus loss and reconnects require a neutral wheel with released buttons. */
     assert(SDL_JoystickSetVirtualButton(device.joystick, 9, 1) == 0);

@@ -2323,9 +2323,11 @@ static void open_audio(void)
 		return;
 	}
 	char *name = NULL;
+#if SDL_VERSION_ATLEAST(2, 24, 0)
 	SDL_AudioSpec device_spec;
 	if (SDL_GetDefaultAudioInfo(&name, &device_spec, 0) != 0)
 		name = NULL;
+#endif
 	for (char *c = name; c && *c; c++) {
 		if ((unsigned char)*c >= 0x80)
 			*c = '?';     /* a Windows console prints UTF-8 badly and may drop the rest */
@@ -2627,9 +2629,11 @@ static const char *menu_hint(void)
 		return "Esc: close   Enter: change";
 	switch (SDL_GameControllerGetType(controller)) {
 	case SDL_CONTROLLER_TYPE_NINTENDO_SWITCH_PRO:
+#if SDL_VERSION_ATLEAST(2, 24, 0)
 	case SDL_CONTROLLER_TYPE_NINTENDO_SWITCH_JOYCON_LEFT:
 	case SDL_CONTROLLER_TYPE_NINTENDO_SWITCH_JOYCON_RIGHT:
 	case SDL_CONTROLLER_TYPE_NINTENDO_SWITCH_JOYCON_PAIR:
+#endif
 		return "Esc/B: close   Enter/A: change";
 	case SDL_CONTROLLER_TYPE_PS3:
 	case SDL_CONTROLLER_TYPE_PS4:
@@ -2759,7 +2763,8 @@ static void draw_debug_info(int w, int h)
 	   amounts (0 = the buttons) and the car's pedals ($900E, $9010) */
 	const uint16_t *ram = (const uint16_t *)PicoMem.ram;
 	snprintf(lines[2], sizeof(lines[2]), "stick %d%% target %d car %d", analog_input.stick_axis * 100 / 32767,
-		analog_input.steering, (short)ram[0x908E >> 1] / 256);
+		analog_input.steering == ANALOG_STEERING_CENTER ? 0 : analog_input.steering,
+		(short)ram[0x908E >> 1] / 256);
 	snprintf(lines[3], sizeof(lines[3]), "throttle %d/%d brake %d/%d", analog_input.throttle,
 		(short)ram[0x900E >> 1], analog_input.brake, (short)ram[0x9010 >> 1]);
 	const char *text[DEBUG_LINES] = { lines[0], lines[1], lines[2], lines[3] };
@@ -3078,8 +3083,12 @@ int main(int argc, char **argv)
 #endif
 	/* Windows: sizes in scaled points and the drawable in real pixels, as on macOS,
 	   instead of the system enlarging (blurring) the window on a high-DPI display */
+#ifdef SDL_HINT_WINDOWS_DPI_AWARENESS
 	SDL_SetHint(SDL_HINT_WINDOWS_DPI_AWARENESS, "permonitorv2");
+#endif
+#ifdef SDL_HINT_WINDOWS_DPI_SCALING
 	SDL_SetHint(SDL_HINT_WINDOWS_DPI_SCALING, "1");
+#endif
 	Uint32 subsystems = SDL_INIT_VIDEO | (checking ? 0 : SDL_INIT_AUDIO | SDL_INIT_GAMECONTROLLER);
 	if (SDL_Init(subsystems) < 0) {
 		fprintf(stderr, "SDL_Init: %s\n", SDL_GetError());

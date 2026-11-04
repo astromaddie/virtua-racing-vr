@@ -25,6 +25,10 @@ OpenXR-SDK 1.1.63 source archive against its pinned SHA-256, builds its static
 loader with tests and API layers disabled, and builds the ARM64 game and probe
 with at most two compile jobs. `SDL2_CONFIG` can override the Makefile's
 `sdl2-config` command; for example, `make SDL2_CONFIG='pkg-config sdl2'`.
+The front end also builds with Ubuntu 22.04's SDL 2.0.20 headers. Newer SDL
+versions add Joy-Con-specific menu hints, the default audio device's name in
+the log, and Windows DPI hints; these optional calls are guarded for older
+headers.
 
 ## Launch and game data
 
@@ -112,14 +116,15 @@ buttons and View/recenter. The flat build uses the same wheel input path.
 | Start | Start/pause |
 
 The wheel has a 2% centre zone and reaches full steering at 96% of the USB
-axis range. It uses analog steering even if the gamepad's Analog setting is
+axis range. At centre it explicitly sets the game's steering target to zero,
+including in replays. It uses analog steering even if the gamepad's Analog setting is
 off. I read only axis 0 and the measured buttons, because the adapter reports
 unused analog channels that can look like a held stick or trigger. The
 adapter bypasses SDL's gamepad mapping even when one is available. The default
 Raphnet button layout is required; custom adapter remaps need another capture.
 
 I measured this wheel on macOS on 2026-11-04 with SDL 2.32.74: four axes,
-sixteen buttons, no hat, and no SDL gamepad mapping. Steering ran from -31740
+sixteen buttons and no hat. Steering ran from -31740
 to 32253 and returned to -129. The raw button indices were A=1, B=2, C=5,
 X=0, Y=3, Z=4, Start=9, left paddle=13, right paddle=12. A second capture
 confirmed X, Z and both paddles. This is USB input evidence on the Mac.
