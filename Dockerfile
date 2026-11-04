@@ -11,11 +11,13 @@ RUN apt-get update \
         cmake \
         curl \
         file \
+        git \
         libgl-dev \
         libx11-dev \
         libsdl2-dev \
         pkg-config \
         python3 \
+        ripgrep \
         zlib1g-dev \
     && rm -rf /var/lib/apt/lists/*
 
