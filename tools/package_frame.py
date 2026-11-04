@@ -217,6 +217,12 @@ no argument, it looks for 'Virtua Racing Deluxe (USA).32x' in the persistent
 VirtuaRacingVR data directory. Settings and saves are written there:
 ${XDG_DATA_HOME:-$HOME/.local/share}/VirtuaRacingVR.
 
+The Raphnet Saturn Adapter 2.0 (289b:0005) supports the Saturn Arcade Racer
+directly over USB. Centre the wheel and release all buttons after connecting
+or returning from the Steam overlay. A brakes, B accelerates, X/Y/Z select
+views, Start pauses, wheel rotation navigates Left/Right, and the paddles
+navigate Up/Down. Unplugging restores the normal controller steering/pedals.
+
 The colour probe is a separate diagnostic executable. It needs the SteamVR
 OpenXR runtime and an Xlib/GLX OpenGL 4.3 context. It does not read game data.
 It clears the left and right eyes to distinct dim sRGB colours when the runtime

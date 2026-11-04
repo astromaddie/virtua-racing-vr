@@ -95,6 +95,7 @@
 #include "layers.h"
 #include "settings.h"
 #include "analog.h"
+#include "wheel.h"
 #include "version.h"
 
 #define TITLE "Virtua Racing Deluxe Enhanced " VRDE_VERSION   /* the window's, and -v's */
@@ -1720,6 +1721,8 @@ static void draw(int w, int h, double fraction)
    (Nintendo pads need SDL_HINT_GAMECONTROLLER_USE_BUTTON_LABELS off, set in main, or SDL
    names their buttons by their labels, which are swapped.) */
 static SDL_GameController *controller;
+static wheel_device_t wheel;
+static wheel_input_t wheel_input;
 
 /* How far a stick or trigger must go, of 32767, to count as pressed: the game's steering
    is digital, so the left stick works as the D-pad. */
@@ -1774,7 +1777,10 @@ static uint16_t read_controller(void)
 		controller = NULL;
 	}
 	for (int i = 0; !controller && i < SDL_NumJoysticks(); i++) {
-		if (SDL_IsGameController(i)) {
+		/* Read the adapter raw even if a newer SDL maps it as a gamepad: that
+		   mapping treats the wheel's unused channels as sticks/triggers. */
+		if (SDL_IsGameController(i) &&
+		    !wheel_is_adapter(SDL_JoystickGetDeviceVendor(i), SDL_JoystickGetDeviceProduct(i))) {
 			controller = SDL_GameControllerOpen(i);
 			if (controller)
 				fprintf(stderr, "controller: %s (SDL type %d)\n", SDL_GameControllerName(controller),
@@ -1824,12 +1830,18 @@ static void read_analog(void)
 /* The keyboard and the controller together */
 static uint16_t read_pad(void)
 {
+	wheel_input = wheel_read(&wheel, SDL_GetKeyboardFocus() != NULL);
 	const Uint8 *key_is_down = SDL_GetKeyboardState(NULL);
 	uint16_t buttons = read_controller();
 	for (size_t i = 0; i < SDL_arraysize(keyboard_buttons); i++) {
 		if (key_is_down[keyboard_buttons[i].key])
 			buttons |= 1 << keyboard_buttons[i].button;
 	}
+	read_analog();
+	wheel_merge(&wheel_input, &buttons, &analog_input.steering,
+	            &analog_input.throttle, &analog_input.brake);
+	if (wheel_input.connected)
+		analog_input.stick_axis = wheel_input.axis;
 	/* a real D-pad cannot press opposite directions at once */
 	if (buttons & (1 << GBTN_UP))
 		buttons &= ~(1 << GBTN_DOWN);
@@ -1837,6 +1849,7 @@ static uint16_t read_pad(void)
 		buttons &= ~(1 << GBTN_RIGHT);
 	/* the button that closed the menu does not reach the game */
 	if (menu.wait_for_release) {
+		analog_input.steering = analog_input.throttle = analog_input.brake = 0;
 		if (buttons)
 			return 0;
 		menu.wait_for_release = 0;
@@ -3058,6 +3071,11 @@ int main(int argc, char **argv)
 	hle_set_near_limit(!checking);   /* the checks compare with the SH2s' picture */
 
 	SDL_SetHint(SDL_HINT_GAMECONTROLLER_USE_BUTTON_LABELS, "0");   /* face buttons by position */
+#ifdef VRDE_VR
+    /* OpenXR owns focus; the SDL mirror window need not have keyboard focus.
+       wheel_read still gates input on the actual OpenXR session focus. */
+    if (vr_mode) SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
+#endif
 	/* Windows: sizes in scaled points and the drawable in real pixels, as on macOS,
 	   instead of the system enlarging (blurring) the window on a high-DPI display */
 	SDL_SetHint(SDL_HINT_WINDOWS_DPI_AWARENESS, "permonitorv2");
@@ -3117,7 +3135,7 @@ int main(int argc, char **argv)
         printf("[vr] replay=%d parity_diagnostic=%d audio=%d far_view=%d detailed_opponents=%d near_limit=%d hud_filter=%d\n",
                vr_replay,vr_diagnostic,audio.device!=0,far_view,detailed_opponents,!checking,vrde_sh2_access_filter);
         const vr_callbacks_t callbacks={vr_prepare,vr_eye,vr_eye_resolved,vr_panel,vr_simulation_frames};
-        int result=vr_xr_run(window,&callbacks);SDL_Quit();return result;
+        int result=vr_xr_run(window,&callbacks);wheel_close(&wheel);SDL_Quit();return result;
     }
 #endif
     if (checking) {
@@ -3203,7 +3221,6 @@ int main(int argc, char **argv)
 		double emulate_start = now_seconds();
 		for (int i = 0; i < frames_to_run; i++) {
 			uint16_t buttons = read_pad();
-			read_analog();
 			record_input(buttons, analog_input.steering, analog_input.throttle, analog_input.brake);
 			analog_set_input(analog_input.steering, analog_input.throttle, analog_input.brake);
 			run_frame(buttons);
@@ -3280,6 +3297,7 @@ int main(int argc, char **argv)
 			audio.underruns, audio.lowest_queue * 1000.0 / SAMPLE_RATE, audio.highest_queue * 1000.0 / SAMPLE_RATE,
 			AUDIO_TARGET * 1000.0 / SAMPLE_RATE, audio.dropped_frames, fps);
 	}
+	wheel_close(&wheel);
 	SDL_Quit();
 	return 0;
 }

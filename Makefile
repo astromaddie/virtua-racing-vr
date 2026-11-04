@@ -66,8 +66,8 @@ HLE_SOURCES = src/hle.c src/hle.h src/sh2raster.c src/sh2raster.h src/hlecheck.c
 	src/hud.c src/hud.h
 
 # SDL2 + OpenGL front end.
-VRDE_SOURCES = src/vrde.c src/layers.c src/settings.c
-VRDE_HEADERS = src/layers.h src/settings.h src/gl.h src/version.h
+VRDE_SOURCES = src/vrde.c src/layers.c src/settings.c src/wheel.c
+VRDE_HEADERS = src/layers.h src/settings.h src/gl.h src/version.h src/wheel.h
 build/vrde: $(VRDE_SOURCES) $(VRDE_HEADERS) $(HLE_SOURCES) $(OUR_COMMON) $(CORE_OBJECTS)
 	$(CC) $(OUR_CFLAGS) $$($(SDL2_CONFIG) --cflags) $(filter %.c %.o,$^) $$($(SDL2_CONFIG) --libs) $(GL_LIBS) -lz -lm -o $@
 
@@ -137,7 +137,7 @@ build/win/vrde.exe: $(VRDE_SOURCES) $(VRDE_HEADERS) $(HLE_SOURCES) $(OUR_COMMON)
 	cp tools/race_inputs.txt tools/check_windows.bat build/win/   # the -d checks, as on the Mac
 
 # Self-checks of logic the -d checks do not cover
-test: vrskidtest vrhudtest skytest vrcputest src/settings.c src/settings.h tests/vr_msaa_test.c src/vr_msaa.c src/vr_msaa.h src/gl.h
+test: vrskidtest vrhudtest skytest vrcputest wheeltest src/settings.c src/settings.h tests/vr_msaa_test.c src/vr_msaa.c src/vr_msaa.h src/gl.h
 	@mkdir -p build
 	$(CC) $(CFLAGS) -DSETTINGS_TEST src/settings.c -o build/settings_test && build/settings_test
 	$(CC) $(CFLAGS) -Isrc $$($(SDL2_CONFIG) --cflags) tests/vr_msaa_test.c src/vr_msaa.c -o build/vr_msaa_test
@@ -158,12 +158,23 @@ vrcputest: tests/vr_cpu_test.c src/vr_cpu.c src/vr_cpu.h
 	$(CC) $(CFLAGS) tests/vr_cpu_test.c -o build/vr_cpu_test
 	build/vr_cpu_test
 
+build/wheel_test: tests/wheel_test.c src/wheel.c src/wheel.h src/analog.c src/analog.h src/m68kpatch.c src/m68kpatch.h
+	@mkdir -p build
+	$(CC) $(OUR_CFLAGS) -Isrc $$($(SDL2_CONFIG) --cflags) $(filter %.c,$^) $$($(SDL2_CONFIG) --libs) -o $@
+
+wheeltest: build/wheel_test
+	build/wheel_test
+
+build/wheel_probe: tools/wheel_probe.c
+	@mkdir -p build
+	$(CC) $(CFLAGS) $$($(SDL2_CONFIG) --cflags) $< $$($(SDL2_CONFIG) --libs) -o $@
+
 clean:
 	rm -rf build
 
 -include $(CORE_OBJECTS:.o=.d) $(WIN_CORE_OBJECTS:.o=.d)
 
-.PHONY: analogtest all clean test vr-msaa-gl-test vrskidtest vrhudtest skytest vrcputest win win-deps
+.PHONY: analogtest all clean test vr-msaa-gl-test vrskidtest vrhudtest skytest vrcputest wheeltest win win-deps
 
 # Native Linux OpenXR game. Flat object files/core remain identical.
 OPENXR_PREFIX ?= $(CURDIR)/build/openxr-sdk-1.1.63/install

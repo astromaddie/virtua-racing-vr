@@ -181,6 +181,10 @@ static int vr_prepare(double time, double period, int active, const vr_input_t *
     double delta = vr_previous ? time - vr_previous : period;
     vr_previous = time;
     long freeze = vr_diagnostic ? (long)vr_env("VRDE_VR_FREEZE_FRAME", 0, 0, 100000) : 0;
+    int scripted = vr_diagnostic || vr_replay;
+    wheel_input_t wheel_state = {0};
+    if (!scripted)
+        wheel_state = wheel_read(&wheel, active && input->focused);
     if (freeze && vr_sim_frames >= freeze)
         active = 0;
     if (!active) {
@@ -194,11 +198,11 @@ static int vr_prepare(double time, double period, int active, const vr_input_t *
     vr_prepare_timing_t *timing = input->timing;
     double stage = 0;
     while (vr_accumulator >= 1.0 / NTSC_FPS && count < 6) {
-        int scripted = vr_diagnostic || vr_replay;
         uint16_t buttons = scripted ? vr_script_pad(vr_sim_frames) : input->buttons;
         int steering = scripted ? 0 : analog_stick_target(input->steer * 32767, stick_dead_zone);
         int throttle = scripted ? 0 : analog_trigger_amount(input->throttle * 32767, trigger_dead_zone);
         int brake = scripted ? 0 : analog_trigger_amount(input->brake * 32767, trigger_dead_zone);
+        wheel_merge(&wheel_state, &buttons, &steering, &throttle, &brake);
         analog_set_input(steering, throttle, brake);
         if (timing) stage = now_seconds();
         vr_cpu_enter();

@@ -120,6 +120,13 @@ Face buttons are mapped by physical position to approximate the Mega Drive six-b
 
 In the menu, the right button changes the selected setting and the bottom button closes the menu, whichever controller is used.
 
+The Sega Saturn Arcade Racer also works through the Raphnet Saturn Adapter
+2.0 (`289b:0005`) in the native Frame and flat builds. Wheel rotation steers,
+A brakes, B accelerates, X/Y/Z select views, and Start pauses. Turn the wheel
+for Left/Right in game menus and use its paddles for Up/Down. Centre it and
+release the buttons after connecting or returning from the Steam overlay.
+See [wheel mapping and input checks](docs/STEAM_FRAME.md#saturn-wheel).
+
 ## Folders
 
 | Path | Contents |

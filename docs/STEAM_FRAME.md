@@ -93,3 +93,47 @@ These headless captures do not measure target-runtime display performance.
 The VR performance target is 2160 × 2160 per eye at 120 Hz. Set this title’s
 SteamVR refresh preference to 120 Hz before launch; the default swapchain size
 is 2160. Confirm an actual 8.333 ms period in the runtime log.
+
+## Saturn wheel
+
+I added direct USB support for the Sega Saturn Arcade Racer through the
+Raphnet Saturn Adapter 2.0 (`289b:0005`, `Saturn_Adapter_2.0`). Connect it to
+the Frame before or during play. Centre the wheel and release its buttons
+after connecting or returning from the Steam overlay. It takes over steering
+and pedals until unplugged; the Frame controllers still provide their other
+buttons and View/recenter. The flat build uses the same wheel input path.
+
+| Wheel control | Game control |
+|---|---|
+| Wheel rotation | Analog steering; Left/Right in game menus |
+| A / B / C | Pad A / B / C: brake, throttle, and the game's C action |
+| X / Y / Z | Pad X / Y / Z camera views |
+| Left / right paddle | Up / Down in game menus |
+| Start | Start/pause |
+
+The wheel has a 2% centre zone and reaches full steering at 96% of the USB
+axis range. It uses analog steering even if the gamepad's Analog setting is
+off. I read only axis 0 and the measured buttons, because the adapter reports
+unused analog channels that can look like a held stick or trigger. The
+adapter bypasses SDL's gamepad mapping even when one is available. The default
+Raphnet button layout is required; custom adapter remaps need another capture.
+
+I measured this wheel on macOS on 2026-11-04 with SDL 2.32.74: four axes,
+sixteen buttons, no hat, and no SDL gamepad mapping. Steering ran from -31740
+to 32253 and returned to -129. The raw button indices were A=1, B=2, C=5,
+X=0, Y=3, Z=4, Start=9, left paddle=13, right paddle=12. A second capture
+confirmed X, Z and both paddles. This is USB input evidence on the Mac.
+
+To repeat the input checks:
+
+```sh
+make -j2 wheeltest build/wheel_probe
+./build/wheel_probe 60
+```
+
+The probe lists USB identity and initial axes, then records axis and button
+changes for the requested duration (0–120 seconds). During a capture, centre
+the wheel, turn to both stops and back, and press each labeled button once.
+`wheeltest` uses SDL's virtual joystick driver to exercise the production
+sampler and source merge: measured travel and buttons, ignored channels,
+thumbstick/trigger priority, focus loss, release gating and disconnect fallback.
