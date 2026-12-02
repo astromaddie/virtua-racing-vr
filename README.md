@@ -9,11 +9,26 @@ by PokaMilkTea, which runs the Sega 32X Virtua Racing Deluxe on PicoDrive with a
 On the Frame it's a native Linux ARM64 app using OpenXR. No streaming PC, x86 translation or Lepton.
 
 Each eye gets its own render of the reconstructed scene, with head tracking, the Frame's controllers
-and the original HUD and menus on a separate panel. It's a working game, not a stub. There are no
-prebuilt releases, so you build it yourself with Docker (instructions below).
+and the original HUD and menus on a separate panel. It's a working game, not a stub.
 
+### Install
+
+Download the install ZIP from the [releases page](https://github.com/astromaddie/virtua-racing-vr/releases).
 You need your own ROM: Virtua Racing Deluxe (USA), SHA-1 `18dfdeb50780c2623e60a6587d7ed701a1cf81f1`.
-No ROM is included. Start with the [Frame build, package and launch guide](docs/STEAM_FRAME.md).
+No ROM is included. Unzip it and run this on the Frame, in a terminal or over SSH:
+
+```sh
+./install-virtuaracing.sh
+```
+
+From a computer that can SSH to the Frame, use `./install-virtuaracing.sh --frame steamos@frame.local`
+instead. It adds Virtua Racing VR to your library at 120 Hz. Steam restarts once while it does that.
+Put your ROM at `~/.local/share/VirtuaRacingVR/Virtua Racing Deluxe (USA).32x`, or pass
+`--rom /path/to/it.32x` and the installer copies it there and checks it.
+
+### Building it yourself
+
+The [Frame build, package and launch guide](docs/STEAM_FRAME.md) has the steps.
 The short version: build the Docker image, run `tools/build_frame.sh` in it, make a package with
 `python3 tools/package_frame.py`, copy it to the Frame and launch `launch-vr.sh` from Steam.
 `launch-flat.sh` runs the flat game. The [VR architecture](docs/VR_ARCHITECTURE.md) covers the camera
@@ -69,7 +84,7 @@ Supported version:
 
 ## Starting the game
 
-This section is from the original project, which ships prebuilt desktop binaries. This fork has no releases, so build it yourself and have your own ROM ready. See [how-to-build.md](docs/how-to-build.md) for instructions.
+This section is from the original project, which ships prebuilt desktop binaries. Those desktop builds are upstream's, not this fork's. The Frame build is on [this fork's releases page](https://github.com/astromaddie/virtua-racing-vr/releases). To build the desktop version yourself, have your own ROM ready and see [how-to-build.md](docs/how-to-build.md).
 
 ### macOS
 
