@@ -2,13 +2,32 @@
 
 English | [繁體中文](README.zh-TW.md)
 
-Steam Frame branch: native Linux ARM64 OpenXR stereo using the Enhanced HLE
-renderer, with tracked head poses and Frame controls. Start with
-[build, package and launch instructions](docs/STEAM_FRAME.md); the packaged VR
-entry point is `launch-vr.sh`, while `launch-flat.sh` retains the flat game.
-The [VR architecture](docs/VR_ARCHITECTURE.md) describes the camera, original
-HUD/menu presentation and verification. The original Enhanced project and
-credits follow below.
+## Steam Frame
+
+This is my Steam Frame port of [Virtua Racing Deluxe Enhanced](https://github.com/PokaMilkTea/VirtuaRacingDeluxeEnhanced)
+by PokaMilkTea, which runs the Sega 32X Virtua Racing Deluxe on PicoDrive with a rebuilt 3D scene.
+On the Frame it's a native Linux ARM64 app using OpenXR. No streaming PC, x86 translation or Lepton.
+
+Each eye gets its own render of the reconstructed scene, with head tracking, the Frame's controllers
+and the original HUD and menus on a separate panel. It's a working game, not a stub. There are no
+prebuilt releases, so you build it yourself with Docker (instructions below).
+
+You need your own ROM: Virtua Racing Deluxe (USA), SHA-1 `18dfdeb50780c2623e60a6587d7ed701a1cf81f1`.
+No ROM is included. Start with the [Frame build, package and launch guide](docs/STEAM_FRAME.md).
+The short version: build the Docker image, run `tools/build_frame.sh` in it, make a package with
+`python3 tools/package_frame.py`, copy it to the Frame and launch `launch-vr.sh` from Steam.
+`launch-flat.sh` runs the flat game. The [VR architecture](docs/VR_ARCHITECTURE.md) covers the camera
+and HUD. It also has the measured numbers and says what hasn't been established yet.
+
+A few rough edges: the camera scale is a calibration guess (16 world units
+per metre, adjustable with `VRDE_VR_WORLD_SCALE`), the world ends at the far view distance, and
+objects the game never draws can't be recovered. The Sega Saturn Arcade Racer wheel works through a
+Raphnet adapter. See [the guide](docs/STEAM_FRAME.md#saturn-wheel).
+
+The license is non-commercial only, the same terms as PicoDrive. See [LICENSE](LICENSE). This is a
+personal project, so I'm not promising support or releases. The original project's README follows.
+
+---
 
 This project is built on the PicoDrive emulator and runs the original Sega 32X version of **Virtua Racing Deluxe** with enhanced graphics.
 
@@ -50,8 +69,7 @@ Supported version:
 
 ## Starting the game
 
-Download a prebuilt release from the Releases page, and have your own ROM ready.
-If you prefer to build the executable yourself rather than use the prebuilt binary, see [how-to-build.md](docs/how-to-build.md) for instructions.
+This section is from the original project, which ships prebuilt desktop binaries. This fork has no releases, so build it yourself and have your own ROM ready. See [how-to-build.md](docs/how-to-build.md) for instructions.
 
 ### macOS
 
@@ -138,6 +156,7 @@ See [wheel mapping and input checks](docs/STEAM_FRAME.md#saturn-wheel).
 
 ## Credits
 
+- **PokaMilkTea**: [Virtua Racing Deluxe Enhanced](https://github.com/PokaMilkTea/VirtuaRacingDeluxeEnhanced), the project this port is built on.
 - **notaz** and **irixxxx**: [PicoDrive](https://github.com/irixxxx/picodrive).
 - **matiaszanolli**: [sega-vr-disasm](https://github.com/matiaszanolli/sega-vr-disasm), a disassembly of the game used as a reference.
 - FAME Motorola 68000 Emulation Library by Oscar Orallo (oscar@m68k.com).
